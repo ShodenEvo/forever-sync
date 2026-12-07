@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102e29">
+  <meta name="description" content="Move WoW Forever character settings, addon preferences, and keybindings between Windows PCs with Forever Sync.">
+  <link rel="icon" href="./assets/forever-sync.png">
+  <link rel="stylesheet" href="./site.css">
+  <title>Forever Sync · WoW Forever settings for Windows</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell topbar">
+    <a class="brand" href="#main"><img src="./assets/forever-sync.png" width="36" height="36" alt="">Forever Sync</a>
+    <nav aria-label="Main navigation">
+      <a href="#guide">Setup guide</a>
+      <a href="#editions">Windows editions</a>
+      <a class="status-link" href="#release"><span aria-hidden="true"></span>Release status</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="landscape" aria-hidden="true"></div>
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="platform">WoW Forever <span aria-hidden="true">/</span> Windows x64</p>
+          <h1 id="hero-title">Your WoW settings,<br><em>on every PC.</em></h1>
+          <p class="intro">Bring your character settings, addon preferences, and keybindings from your desktop to your laptop.</p>
+          <div class="actions"><a class="button" href="#guide">Read the setup guide <span aria-hidden="true">↓</span></a><a class="text-link" href="#release">Release status</a></div>
+        </div>
+      </div>
+    </section>
+    <section id="guide" class="shell section" aria-labelledby="guide-title">
+      <div class="section-heading"><h2 id="guide-title">Sync your first account</h2><p>Start on the PC with the settings you want to keep.</p></div>
+      <ol class="steps">
+        <li><h3>Select your WoW account</h3><p>Close the game and sign in to Forever Sync. Let the app find your installation or browse to <code>_forever_\WTF</code>, then select the account folder.</p></li>
+        <li><h3>Upload from your first PC</h3><p>Choose <strong>Upload from this PC</strong>. If a cloud copy already exists, check its revision and source PC before replacing it.</p></li>
+        <li><h3>Download on your other PC</h3><p>Close the game, sign in with the same Forever Sync login, and select <strong>Download to this PC</strong>. The app backs up existing account settings before replacement.</p></li>
+      </ol>
+    </section>
+    <section id="editions" class="edition-band" aria-labelledby="editions-title">
+      <div class="shell edition-layout">
+        <div class="section-heading"><h2 id="editions-title">Windows editions</h2><p>Both include the .NET runtime and the same sync features.</p></div>
+        <div class="edition"><h3>Installer</h3><p>Install for your Windows user and launch Forever Sync from Start. Remove it through Windows Settings.</p><span class="file-type">.MSI</span></div>
+        <div class="edition"><h3>Portable</h3><p>Extract the whole ZIP into a writable folder. Preferences stay beside the executable. Sign in again on a different PC.</p><span class="file-type">.ZIP</span></div>
+      </div>
+    </section>
+    <section id="release" class="shell section release" aria-labelledby="release-title">
+      <div class="section-heading"><p class="version">VERSION 1.1.0</p><h2 id="release-title">Release status</h2></div>
+      <div class="release-note">
+        <h3><span class="dot" aria-hidden="true"></span>Unsigned Windows x64 prerelease</h3>
+        <p>These downloads are for testing. Malwarebytes flagged the desktop test DLL as <code>MachineLearning/Anomalous.96%</code>. The detection remains unresolved.</p>
+        <ul class="downloads" aria-label="Windows prerelease downloads">
+          <li><a href="https://github.com/ShodenEvo/forever-sync/releases/download/v1.1.0-preview.1/ForeverSync-Setup-x64.msi">Installer (.msi)</a></li>
+          <li><a href="https://github.com/ShodenEvo/forever-sync/releases/download/v1.1.0-preview.1/ForeverSync-Portable-x64.zip">Portable (.zip)</a></li>
+          <li><a href="https://github.com/ShodenEvo/forever-sync/releases/download/v1.1.0-preview.1/ForeverSync.exe">Standalone (.exe)</a></li>
+        </ul>
+        <p><a href="https://github.com/ShodenEvo/forever-sync/releases/tag/v1.1.0-preview.1">Release notes and SHA-256 checksums</a></p>
+      </div>
+    </section>
+    <section class="shell details" aria-labelledby="details-title">
+      <h2 id="details-title">Settings &amp; privacy</h2>
+      <details><summary>Which files are synced?</summary><p>An upload sends the contents of the selected <code>WTF\Account</code> account folder to the EITS sync service at <strong>eits.io</strong>. Install the addons themselves on each PC. Each upload and download starts when you choose it.</p></details>
+      <details><summary>Where are my backups?</summary><p>Before replacing an existing account folder, Forever Sync saves it under <code>WTF\.forever-sync</code> on that PC and shows the backup path after the download.</p></details>
+      <details><summary>What happens when I close the app?</summary><p>Choose <strong>Run in background</strong> to keep the app in the system tray, or <strong>Exit Forever Sync</strong>. Double-click the tray icon to reopen it. You can change your close preference in the sidebar.</p></details>
+    </section>
+  </main>
+  <footer class="shell footer"><span>Forever Sync <span aria-hidden="true">/</span> EITS</span><a href="https://github.com/ShodenEvo/forever-sync">Source on GitHub</a><a href="https://github.com/ShodenEvo/forever-sync/blob/main/LICENSE">MIT license</a></footer>
+</body>
+</html>

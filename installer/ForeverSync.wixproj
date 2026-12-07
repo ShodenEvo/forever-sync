@@ -1,0 +1,9 @@
+<Project Sdk="WixToolset.Sdk/4.0.6">
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>ForeverSync-Setup-x64</OutputName>
+    <DefineConstants>ClientExe=$(ClientExe);ClientVersion=$(ClientVersion)</DefineConstants>
+    <!-- Same-version rebuilds replace each other (ICE61). The package is exclusively per-user (ICE91). -->
+    <SuppressIces>ICE61;ICE91</SuppressIces>
+  </PropertyGroup>
+</Project>

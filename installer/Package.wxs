@@ -1,0 +1,26 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Forever Sync" Manufacturer="EITS" Version="$(var.ClientVersion)"
+           UpgradeCode="B8B46986-F8BD-4B95-8386-6B9F381C80DB" Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Forever Sync is already installed."
+                  AllowSameVersionUpgrades="yes"/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>
+    <Icon Id="ForeverSync.ico" SourceFile="..\desktop\Assets\ForeverSync.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="ForeverSync.ico"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="Forever Sync">
+        <Component Id="Client" Guid="7732FBFB-148F-4F27-B83E-11DE73DA5276">
+          <File Id="ForeverSyncExe" Source="$(var.ClientExe)"/>
+          <Shortcut Id="StartMenuShortcut" Name="Forever Sync" Directory="ProgramMenuFolder"
+                    Target="[#ForeverSyncExe]" WorkingDirectory="INSTALLFOLDER" Icon="ForeverSync.ico"/>
+          <RemoveFolder Id="RemoveApplicationFolder" On="uninstall"/>
+          <RegistryValue Root="HKCU" Key="Software\EITS\Forever Sync" Name="InstallPath" Type="string"
+                         Value="[INSTALLFOLDER]" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="Application" Title="Forever Sync">
+      <ComponentRef Id="Client"/>
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,19 @@
+<Window x:Class="ForeverSync.ClosePrompt" x:ClassModifier="internal"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Close Forever Sync" Icon="Assets/ForeverSync.ico" Width="435" SizeToContent="Height"
+ WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+ Background="#F3F6F2" Foreground="{StaticResource Ink}" FontFamily="Segoe UI" FontSize="14">
+ <StackPanel Margin="24">
+  <DockPanel>
+   <Image Source="{StaticResource ForeverEmblem}" Width="40" Height="40" Margin="0,0,12,0"/>
+   <TextBlock Text="Close Forever Sync?" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+  <TextBlock x:Name="Detail" Text="Keep the app in the system tray to reopen it later, or exit now." Margin="0,16,0,12"/>
+  <CheckBox x:Name="Remember" Content="Remember my choice" Margin="0,0,0,18"/>
+  <WrapPanel>
+   <Button x:Name="BackgroundButton" Content="_Run in background" Click="Background_Click" IsDefault="True" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
+   <Button x:Name="ExitButton" Content="E_xit Forever Sync" Click="Exit_Click"/>
+  </WrapPanel>
+ </StackPanel>
+</Window>

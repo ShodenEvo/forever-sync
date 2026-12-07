@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\ForeverSync.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
+    <Company>EITS</Company>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ForeverSync</AssemblyName>
+    <Product>Forever Sync</Product>
+    <Description>Account settings sync for WoW Forever</Description>
+  </PropertyGroup>
+  <ItemGroup><InternalsVisibleTo Include="Smoke"/></ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms"/>
+    <Resource Include="Assets\ForeverSync.ico"/>
+  </ItemGroup>
+  <Target Name="SignForeverSyncAssembly" BeforeTargets="GenerateSingleFileBundle" DependsOnTargets="PrepareForBundle"
+          Condition="'$(ForeverSyncSigningDirectory)' != ''">
+    <ItemGroup>
+      <_AppAssembly Include="@(FilesToBundle)" Condition="'%(FilesToBundle.RelativePath)' == '$(AssemblyName).dll'"/>
+    </ItemGroup>
+    <Error Condition="'@(_AppAssembly->Count())' != '1'" Text="Expected one Forever Sync assembly in the single-file bundle."/>
+    <PropertyGroup>
+      <_SignedAssembly>$(ForeverSyncSigningDirectory)\$(AssemblyName).dll</_SignedAssembly>
+    </PropertyGroup>
+    <Copy SourceFiles="@(_AppAssembly)" DestinationFiles="$(_SignedAssembly)"/>
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\..\scripts\Sign-ReleaseFile.ps1&quot; -FilePath &quot;$(_SignedAssembly)&quot; -SettingsFile &quot;$(ForeverSyncSigningDirectory)\signing.json&quot;"/>
+    <ItemGroup>
+      <FilesToBundle Remove="@(_AppAssembly)"/>
+      <FilesToBundle Include="$(_SignedAssembly)" RelativePath="$(AssemblyName).dll"/>
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,73 @@
+<Window x:Class="ForeverSync.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Forever Sync" Icon="Assets/ForeverSync.ico" Width="950" Height="720" MinWidth="740" MinHeight="570"
+ WindowStartupLocation="CenterScreen" Background="#F3F6F2" Foreground="{StaticResource Ink}" FontFamily="Segoe UI" FontSize="14"
+ Loaded="Window_Loaded" Closing="Window_Closing">
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <Border Background="#163D35" Padding="23,32,21,24">
+   <DockPanel LastChildFill="False">
+    <StackPanel DockPanel.Dock="Top">
+     <Image Source="{StaticResource ForeverEmblem}" Height="48" Width="48" HorizontalAlignment="Left"/>
+     <TextBlock Text="Forever Sync" Foreground="White" FontSize="24" FontWeight="SemiBold" Margin="0,16,0,1"/>
+     <TextBlock Text="WoW Forever" Foreground="#C1D7CE" FontSize="14"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom">
+     <Border Background="#42655C" Height="1" Margin="0,0,0,12"/>
+     <TextBlock Text="When I close the window" Foreground="#BDD2C6" FontSize="12"/>
+     <ComboBox x:Name="ClosePicker" Margin="0,5,0,16" Padding="6,5" AutomationProperties.Name="When I close the window" SelectedValuePath="Tag">
+      <ComboBoxItem Content="Ask every time" Tag="Ask"/>
+      <ComboBoxItem Content="Run in background" Tag="Background"/>
+      <ComboBoxItem Content="Exit Forever Sync" Tag="Exit"/>
+     </ComboBox>
+     <TextBlock Text="This PC" Foreground="#BDD2C6" FontSize="12"/>
+     <TextBlock x:Name="MachineLabel" Foreground="White" Margin="0,2,0,0"/>
+     <TextBlock x:Name="UserLabel" Foreground="#C1D7CE" Margin="0,4,0,0"/>
+     <Button x:Name="SignOutButton" Content="Sign out" Click="SignOut_Click" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <DockPanel Grid.Column="1" Margin="32,24,32,20">
+   <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+    <ProgressBar x:Name="BusyBar" Height="3" IsIndeterminate="True" Foreground="{StaticResource Accent}" Visibility="Collapsed"/>
+    <TextBlock x:Name="Status" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,5,0,0" AutomationProperties.LiveSetting="Polite"/>
+   </StackPanel>
+   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Grid x:Name="ControlsPanel" Margin="0,0,6,0">
+     <StackPanel x:Name="AuthPanel" MaxWidth="440" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,34,0,16">
+      <TextBlock x:Name="AuthTitle" Text="Sign in" FontSize="34" FontWeight="SemiBold"/>
+      <TextBlock x:Name="AuthIntro" Text="Use your Forever Sync account on each PC." Style="{StaticResource Caption}"/>
+      <TextBlock Text="Username" Margin="0,11,0,5"/><TextBox x:Name="Username" MinWidth="300" MaxLength="40" AutomationProperties.Name="Username"/>
+      <TextBlock Text="Password" Margin="0,13,0,5"/><PasswordBox x:Name="Password" MaxLength="128" AutomationProperties.Name="Password"/>
+      <CheckBox x:Name="RememberPassword" Content="Save password on this PC" Margin="0,12,0,0" Click="RememberPassword_Click"/>
+      <Button x:Name="AuthButton" Content="Sign in" Click="Auth_Click" IsDefault="True" Style="{StaticResource Primary}" Margin="0,19,0,8"/>
+      <Button x:Name="SwitchAuth" Content="Create an account" Click="SwitchAuth_Click"/>
+     </StackPanel>
+     <StackPanel x:Name="SyncPanel" Visibility="Collapsed">
+      <TextBlock Text="Account sync" FontSize="32" FontWeight="SemiBold"/>
+      <TextBlock Text="Move your character and addon settings between computers." Style="{StaticResource Caption}"/>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <TextBlock Text="Game installation" FontSize="18" FontWeight="SemiBold"/>
+       <TextBlock x:Name="PathLabel" Style="{StaticResource Caption}"/>
+       <WrapPanel><Button Content="Auto-detect" Click="Detect_Click" Margin="0,0,8,0"/><Button Content="Browse…" Click="Browse_Click"/></WrapPanel>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <DockPanel><Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh_Click" Padding="12,4" MinHeight="28"/>
+        <TextBlock Text="WoW account" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+       </DockPanel>
+       <ComboBox x:Name="AccountPicker" Margin="0,10,0,0" Padding="8,6" MinHeight="34" AutomationProperties.Name="WoW account" SelectionChanged="Account_Changed"/>
+       <TextBlock x:Name="AccountInfo" Foreground="{StaticResource Muted}" Margin="0,6,0,0" FontSize="13"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <TextBlock x:Name="TransferTitle" Text="Sync settings" FontSize="18" FontWeight="SemiBold"/>
+       <TextBlock x:Name="CloudInfo" Style="{StaticResource Caption}"/>
+       <WrapPanel><Button x:Name="UploadButton" Content="Upload from this PC" Click="Upload_Click" Style="{StaticResource Primary}" Margin="0,0,8,4"/>
+        <Button x:Name="DownloadButton" Content="Download to this PC" Click="Download_Click" Margin="0,0,0,4"/></WrapPanel>
+      </StackPanel></Border>
+     </StackPanel>
+    </Grid>
+   </ScrollViewer>
+  </DockPanel>
+ </Grid>
+</Window>
