@@ -17,6 +17,8 @@ The project page includes the setup guide, Windows editions, backup locations, a
 
 If a cloud copy exists, the app shows its revision, upload time, source PC and compressed size. You choose the transfer direction each time. **Refresh** checks for updates from another PC. If two PCs upload against the same revision, the first upload succeeds and the second PC must refresh.
 
+Starting with 1.1.1, the upload bar shows the percentage, the amount of archive data sent, and the amount remaining. Once the counter reaches zero remaining, the app waits for the server to confirm the new cloud revision.
+
 ## Windows editions
 
 - **Installer** — Open `ForeverSync-Setup-x64.msi`, then launch **Forever Sync** from Start. It installs for the current Windows user. To uninstall, open **Settings → Apps → Installed apps**. Your settings and game backups are preserved.

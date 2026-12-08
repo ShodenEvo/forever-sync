@@ -63,7 +63,13 @@ try
     await second.Authenticate(false, user.ToUpperInvariant(), password);
     Check((await first.List()).Length == 0, "Registration, second-device login, empty cloud list");
     AccountArchive.PackAccount(pc1, account, zip1);
-    var v1 = await first.Upload(account, 0, zip1);
+    var uploadBytes = new FileInfo(zip1).Length;
+    var reports = new List<(long Sent, long Total)>();
+    var v1 = await first.Upload(account, 0, zip1, (sent, total) => reports.Add((sent, total)));
+    Check(reports.Count > 2 && reports[0].Sent == 0 && reports[^1].Sent == uploadBytes
+        && reports.All(p => p.Total == uploadBytes)
+        && reports.Zip(reports.Skip(1)).All(pair => pair.First.Sent < pair.Second.Sent),
+        "Upload reports increasing archive bytes written from zero through the exact file size");
     var remote = (await second.List()).Single();
     Check(v1.Revision == 1 && remote.Name == account && remote.Bytes > 1024 * 1024, "First upload and cloud account discovery");
     await second.Download(remote, zip2);

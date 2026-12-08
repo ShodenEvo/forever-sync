@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -161,6 +162,8 @@ public partial class MainWindow : Window
         if (busy) return;
         busy = true;
         ControlsPanel.IsEnabled = SignOutButton.IsEnabled = false;
+        BusyBar.IsIndeterminate = true;
+        BusyBar.Value = 0;
         BusyBar.Visibility = Visibility.Visible;
         Say(message);
         try { await work(); }
@@ -182,6 +185,8 @@ public partial class MainWindow : Window
             busy = false;
             ControlsPanel.IsEnabled = SignOutButton.IsEnabled = true;
             BusyBar.Visibility = Visibility.Collapsed;
+            UploadDetail.Visibility = Visibility.Collapsed;
+            UploadDetail.Text = "";
             if (exitRequested) _ = Dispatcher.InvokeAsync(Close);
         }
     }
@@ -352,7 +357,23 @@ public partial class MainWindow : Window
             : "No cloud copy yet. Upload this account to make its settings available on your other PCs.";
     }
 
-    static string Size(long bytes) => bytes >= 1048576 ? $"{bytes / 1048576d:0.0} MiB" : $"{Math.Max(1, (long)Math.Ceiling(bytes / 1024d))} KiB";
+    static string Size(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1048576 => $"{bytes / 1024d:0.#} KiB",
+        _ => $"{bytes / 1048576d:0.0} MiB"
+    };
+
+    void ShowUploadProgress(long sent, long total)
+    {
+        var percent = total > 0 ? 100d * sent / total : 0;
+        BusyBar.IsIndeterminate = false;
+        UploadDetail.Text = $"{(int)percent}% · {Size(sent)} of {Size(total)} sent · {Size(total - sent)} remaining";
+        UploadDetail.Visibility = Visibility.Visible;
+        BusyBar.Value = percent;
+        if (!exitRequested && sent == 0) Say("Uploading account settings…");
+        if (!exitRequested && sent == total) Say("Waiting for the server to confirm the upload…");
+    }
     bool Confirm(string title, string detail) => MessageBox.Show(this, detail, title, MessageBoxButton.OKCancel,
         MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 
@@ -362,13 +383,20 @@ public partial class MainWindow : Window
         var existing = cloud.GetValueOrDefault(name);
         if (existing != null && !Confirm("Replace the cloud copy?",
             $"Upload settings for {name} from this PC and replace cloud revision {existing.Revision} from {existing.Device}?")) return;
-        await Run("Packing and uploading account settings…", async () =>
+        await Run("Packing account settings…", async () =>
         {
             string temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".zip");
             try
             {
                 await Task.Run(() => AccountArchive.PackAccount(wtf, name, temp));
-                var result = await client!.Upload(name, existing?.Revision ?? 0, temp);
+                var updates = Stopwatch.StartNew();
+                void Report(long sent, long total)
+                {
+                    if (sent != 0 && sent != total && updates.ElapsedMilliseconds < 100) return;
+                    Dispatcher.Invoke(() => ShowUploadProgress(sent, total));
+                    updates.Restart();
+                }
+                var result = await client!.Upload(name, existing?.Revision ?? 0, temp, Report);
                 cloud[name] = result;
                 prefs.LastAccount = name;
                 prefs.Wtf = wtf;

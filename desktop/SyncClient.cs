@@ -76,7 +76,9 @@ public sealed class SyncClient : IDisposable
         return accounts;
     }
 
-    public async Task<Snapshot> Upload(string name, int revision, string zip)
+    public Task<Snapshot> Upload(string name, int revision, string zip) => Upload(name, revision, zip, null);
+
+    public async Task<Snapshot> Upload(string name, int revision, string zip, Action<long, long>? reportProgress)
     {
         await using var stream = File.OpenRead(zip);
         var sha = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream));
@@ -86,11 +88,40 @@ public sealed class SyncClient : IDisposable
         form.Add(new StringContent(revision.ToString(System.Globalization.CultureInfo.InvariantCulture)), "revision");
         form.Add(new StringContent(Environment.MachineName), "device");
         form.Add(new StringContent(sha), "sha256");
-        var file = new StreamContent(stream);
+        var file = new UploadContent(stream, reportProgress);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
         form.Add(file, "archive", "settings.zip");
+        reportProgress?.Invoke(0, stream.Length);
         using var response = await http.PostAsync(Url("upload"), form);
         return await Read<Snapshot>(response);
+    }
+
+    sealed class UploadContent(FileStream archive, Action<long, long>? reportProgress) : HttpContent
+    {
+        protected override bool TryComputeLength(out long length)
+        {
+            length = archive.Length;
+            return true;
+        }
+
+        protected override Task SerializeToStreamAsync(Stream destination, TransportContext? context) =>
+            SerializeToStreamAsync(destination, context, CancellationToken.None);
+
+        protected override async Task SerializeToStreamAsync(Stream destination, TransportContext? context,
+            CancellationToken cancellationToken)
+        {
+            archive.Position = 0;
+            long total = archive.Length;
+            long sent = 0;
+            var buffer = new byte[64 * 1024];
+            int count;
+            while ((count = await archive.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+            {
+                await destination.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+                sent += count;
+                reportProgress?.Invoke(sent, total);
+            }
+        }
     }
 
     public async Task Download(Snapshot snapshot, string destination)

@@ -54,6 +54,23 @@ internal static class UiSmoke
                         if (!Control<Button>("UploadButton").IsEnabled ||
                             Control<TextBlock>("TransferTitle").Text != "Choose a sync direction" ||
                             Control<TextBlock>("PathLabel").Text != wtf) throw new Exception("Desktop sync state incorrect");
+                        var accounts = Control<ComboBox>("AccountPicker");
+                        accounts.SelectedItem = "LocalOnly";
+                        if (!Control<Button>("UploadButton").IsEnabled || Control<Button>("DownloadButton").IsEnabled)
+                            throw new Exception("Expected a local account with no cloud copy");
+                        var bar = Control<ProgressBar>("BusyBar");
+                        var detail = Control<TextBlock>("UploadDetail");
+                        bool displayedComplete = false;
+                        bar.ValueChanged += (_, change) =>
+                        {
+                            if (change.NewValue == 100 && !bar.IsIndeterminate && detail.IsVisible &&
+                                detail.Text.Contains("100%") && detail.Text.Contains("0 B remaining"))
+                                displayedComplete = true;
+                        };
+                        Click("UploadButton");
+                        await Wait(() => Control<Button>("DownloadButton").IsEnabled && !bar.IsVisible);
+                        if (!displayedComplete || detail.IsVisible || !Control<TextBlock>("Status").Text.StartsWith("Uploaded LocalOnly"))
+                            throw new Exception("Desktop upload progress or completion status incorrect");
                         Click("SignOutButton");
                         await Wait(() => Control<Button>("AuthButton").IsVisible && Control<Button>("AuthButton").IsEnabled);
                         var saved = Preferences.Load(profile, endpoint);
