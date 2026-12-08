@@ -29,6 +29,10 @@ public partial class MainWindow : Window
     {
         prefs = preferences;
         InitializeComponent();
+        VersionLabel.Text = $"Version {ReleaseUpdates.Current}";
+        UpdatePicker.SelectedValue = prefs.Updates.ToString();
+        UpdatePicker.SelectionChanged += (_, _) => ChangeUpdatePreference();
+        updateTimer.Tick += (_, _) => StartAutomaticCheck();
         ClosePicker.SelectedValue = prefs.WhenClosed.ToString();
         ClosePicker.SelectionChanged += (_, _) =>
         {
@@ -46,6 +50,8 @@ public partial class MainWindow : Window
     async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         Loaded -= Window_Loaded;
+        updateTimer.Start();
+        StartAutomaticCheck();
         await Run("Looking for WoW Forever…", async () =>
         {
             wtf = await Task.Run(() => GameFolders.Detect(prefs.Wtf));
@@ -140,6 +146,9 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        updateTimer.Stop();
+        updateLifetime.Cancel();
+        updateLifetime.Dispose();
         if (tray != null)
         {
             tray.Visible = false;
@@ -161,6 +170,7 @@ public partial class MainWindow : Window
     {
         if (busy) return;
         busy = true;
+        RefreshUpdateButton();
         ControlsPanel.IsEnabled = SignOutButton.IsEnabled = false;
         BusyBar.IsIndeterminate = true;
         BusyBar.Value = 0;
@@ -183,11 +193,13 @@ public partial class MainWindow : Window
         finally
         {
             busy = false;
+            RefreshUpdateButton();
             ControlsPanel.IsEnabled = SignOutButton.IsEnabled = true;
             BusyBar.Visibility = Visibility.Collapsed;
             UploadDetail.Visibility = Visibility.Collapsed;
             UploadDetail.Text = "";
             if (exitRequested) _ = Dispatcher.InvokeAsync(Close);
+            else QueueAutomaticInstall();
         }
     }
 

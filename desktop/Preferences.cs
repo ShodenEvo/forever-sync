@@ -6,6 +6,7 @@ using System.Text.Json;
 namespace ForeverSync;
 
 internal enum CloseBehavior { Ask, Background, Exit }
+internal enum UpdateBehavior { Notify, Manual, InstallWhenIdle }
 
 internal sealed class Preferences
 {
@@ -18,6 +19,7 @@ internal sealed class Preferences
     public string? SavedToken { get; set; }
     public string? SavedPassword { get; set; }
     public CloseBehavior WhenClosed { get; set; }
+    public UpdateBehavior Updates { get; set; }
 
     internal static string ProfileFolder(string appDirectory) =>
         File.Exists(Path.Combine(appDirectory, "portable.flag"))

@@ -12,6 +12,15 @@
      <Image Source="{StaticResource ForeverEmblem}" Height="48" Width="48" HorizontalAlignment="Left"/>
      <TextBlock Text="Forever Sync" Foreground="White" FontSize="24" FontWeight="SemiBold" Margin="0,16,0,1"/>
      <TextBlock Text="WoW Forever" Foreground="#C1D7CE" FontSize="14"/>
+     <TextBlock x:Name="VersionLabel" Foreground="#C1D7CE" FontSize="12" Margin="0,8,0,4"/>
+     <Button x:Name="UpdateButton" Content="Check for updates" Click="Update_Click" HorizontalAlignment="Left" Padding="10,4" MinHeight="28"/>
+     <TextBlock Text="Automatic updates" Foreground="#BDD2C6" FontSize="12" Margin="0,8,0,2"/>
+     <ComboBox x:Name="UpdatePicker" SelectedValuePath="Tag" AutomationProperties.Name="Automatic updates" Padding="5,3">
+      <ComboBoxItem Content="Notify me" Tag="Notify"/>
+      <ComboBoxItem Content="Install when idle" Tag="InstallWhenIdle"/>
+      <ComboBoxItem Content="Manual checks only" Tag="Manual"/>
+     </ComboBox>
+     <TextBlock x:Name="UpdateStatus" Foreground="#C1D7CE" FontSize="12" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom">
      <Border Background="#42655C" Height="1" Margin="0,0,0,12"/>

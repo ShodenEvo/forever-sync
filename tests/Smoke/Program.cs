@@ -3,6 +3,12 @@ using System.Net;
 using System.Security.Cryptography;
 using ForeverSync;
 
+if (args.Contains("--updates-only"))
+{
+    await UpdateSmoke.Run();
+    return;
+}
+
 // All data is created inside this test's unique temp root and loopback database.
 const string endpoint = "http://127.0.0.1:18765/api.php";
 const string account = "12345678#1";

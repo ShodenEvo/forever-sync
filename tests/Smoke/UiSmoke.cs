@@ -16,6 +16,7 @@ internal static class UiSmoke
                 app.InitializeComponent();
                 var profile = Path.Combine(root, "ui-profile");
                 var prefs = Preferences.Load(profile, endpoint);
+                prefs.Updates = UpdateBehavior.Manual;
                 prefs.Username = username;
                 prefs.Wtf = wtf;
                 var window = new MainWindow(prefs) {

@@ -2,7 +2,7 @@
 
 Forever Sync copies a WoW Forever account's character and addon settings between Windows PCs. Each Forever Sync login has its own cloud storage. Sign in with the same username on the computers you want to sync.
 
-**Windows x64 prerelease.** The installer, portable ZIP, and standalone EXE are available for testing. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.1.0-preview.1)
+**Forever Sync 1.2.0 for Windows x64.** Choose the installer, portable ZIP, or standalone EXE. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.2.0)
 
 The project page includes the setup guide, Windows editions, backup locations, and release status. Forever Sync is licensed under MIT. [Project page](https://shodenevo.github.io/forever-sync/) · [MIT license](LICENSE)
 
@@ -20,6 +20,10 @@ If a cloud copy exists, the app shows its revision, upload time, source PC and c
 Starting with 1.1.1, the upload bar shows the percentage, the amount of archive data sent, and the amount remaining. Once the counter reaches zero remaining, the app waits for the server to confirm the new cloud revision.
 
 ## Windows editions
+
+Version 1.2.0 shows the running version in the sidebar. **Check for updates** looks for the latest stable GitHub release. **Notify me** checks on startup and daily while the app is running. Choose **Install when idle** to download and apply a verified update after any active sync finishes, or **Manual checks only** to turn off automatic checks.
+
+The updater checks the download size and SHA-256 digest published by GitHub. The installed edition opens Windows Installer and closes Forever Sync. The portable and standalone editions replace the executable in its current folder, keep the previous executable as `ForeverSync.exe.previous`, and offer **Restart Forever Sync**. The portable `Data` folder stays in place. Versions before 1.2.0 need one manual upgrade to get the updater.
 
 - **Installer** — Open `ForeverSync-Setup-x64.msi`, then launch **Forever Sync** from Start. It installs for the current Windows user. To uninstall, open **Settings → Apps → Installed apps**. Your settings and game backups are preserved.
 - **Portable** — Extract **all** of `ForeverSync-Portable-x64.zip` into a writable folder, then open `ForeverSync.exe`. Keep `portable.flag` next to it. The app stores preferences in the adjacent `Data` folder. To update, exit the app and extract the new ZIP into the same folder. Sign in again when moving to a different PC or Windows user. Windows protects saved credentials for the original user.
@@ -95,4 +99,4 @@ dotnet run --project tests/Smoke -c Release
 docker compose -f tests/compose.yaml down -v
 ```
 
-The smoke test supplies its loopback endpoint and a temporary Windows profile directory directly to the test window. The distributed client uses the production HTTPS address.
+The smoke test supplies its loopback endpoint and a temporary Windows profile directory directly to the test window. The distributed client uses the production HTTPS address. Run `dotnet run --project tests/Smoke -c Release -- --updates-only` to test release selection, download integrity, executable replacement, and the sidebar update controls without the sync backend.
