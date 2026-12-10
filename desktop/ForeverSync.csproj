@@ -4,7 +4,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Assets\ForeverSync.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Company>EITS</Company>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -13,6 +13,7 @@
     <Description>Account settings sync for WoW Forever</Description>
   </PropertyGroup>
   <ItemGroup><InternalsVisibleTo Include="Smoke"/></ItemGroup>
+  <ItemGroup><PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16"/></ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms"/>
     <Resource Include="Assets\ForeverSync.ico"/>

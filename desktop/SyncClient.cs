@@ -68,17 +68,17 @@ public sealed class SyncClient : IDisposable
 
     public async Task<Snapshot[]> List()
     {
-        using var response = await http.GetAsync(Url("accounts"));
+        using var response = await http.GetAsync(Url("accounts&include_wtf=1"));
         var accounts = (await Read<AccountList>(response)).Accounts;
         if (accounts == null || accounts.Any(a => !GameFolders.ValidName(a.Name) || a.Bytes <= 0 ||
             a.Bytes > AccountArchive.MaxCompressed || a.Revision < 1 || a.Sha256?.Length != 64))
             throw new InvalidDataException("The server returned invalid account metadata.");
-        return accounts;
+        return accounts.Where(a => GameFolders.IsAccountName(a.Name)).ToArray();
     }
 
     public Task<Snapshot> Upload(string name, int revision, string zip) => Upload(name, revision, zip, null);
 
-    public async Task<Snapshot> Upload(string name, int revision, string zip, Action<long, long>? reportProgress)
+    public async Task<Snapshot> Upload(string name, int revision, string zip, Action<long, long>? reportProgress, CancellationToken token = default)
     {
         await using var stream = File.OpenRead(zip);
         var sha = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream));
@@ -92,7 +92,7 @@ public sealed class SyncClient : IDisposable
         file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
         form.Add(file, "archive", "settings.zip");
         reportProgress?.Invoke(0, stream.Length);
-        using var response = await http.PostAsync(Url("upload"), form);
+        using var response = await http.PostAsync(Url(name == AccountArchive.WholeFolder ? "upload&scope=wtf" : "upload"), form, token);
         return await Read<Snapshot>(response);
     }
 
@@ -126,7 +126,8 @@ public sealed class SyncClient : IDisposable
 
     public async Task Download(Snapshot snapshot, string destination)
     {
-        var url = Url($"download&name={Uri.EscapeDataString(snapshot.Name)}&revision={snapshot.Revision}");
+        string scope = snapshot.Name == AccountArchive.WholeFolder ? "&scope=wtf" : "";
+        var url = Url($"download&name={Uri.EscapeDataString(snapshot.Name)}&revision={snapshot.Revision}{scope}");
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         await Check(response);

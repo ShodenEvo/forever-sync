@@ -17,7 +17,7 @@ public static class GameFolders
             var versionFolder = Directory.GetParent(path)!;
             bool freshInstall = versionFolder.Name.Equals("_forever_", StringComparison.OrdinalIgnoreCase)
                 && File.Exists(Path.Combine(versionFolder.FullName, "Wow.exe"));
-            if (Directory.Exists(Path.Combine(path, "Account")) || freshInstall)
+            if (Directory.Exists(Path.Combine(path, "Account")) || File.Exists(Path.Combine(path, "Config.wtf")) || freshInstall)
             {
                 EnsurePlainPath(Path.Combine(path, "Account"));
                 return path;
@@ -49,9 +49,12 @@ public static class GameFolders
         EnsurePlainPath(folder);
         if (!Directory.Exists(folder)) yield break;
         foreach (var dir in new DirectoryInfo(folder).EnumerateDirectories())
-            if ((dir.Attributes & FileAttributes.ReparsePoint) == 0 && ValidName(dir.Name))
+            if ((dir.Attributes & FileAttributes.ReparsePoint) == 0 && IsAccountName(dir.Name))
                 yield return dir.Name;
     }
+
+    public static bool IsAccountName(string name) => ValidName(name) &&
+        !name.Equals("SavedVariables", StringComparison.OrdinalIgnoreCase);
 
     public static bool ValidName(string name)
     {
@@ -79,6 +82,14 @@ public static class GameFolders
 
     public static void RequireGameClosed(string wtf)
     {
+        if (GameRunning(wtf, true))
+            throw new IOException("Close WoW Forever so it finishes saving your settings, then try again.");
+    }
+
+    public static bool GameRunning(string wtf) => GameRunning(wtf, false);
+
+    static bool GameRunning(string wtf, bool blockUnknown)
+    {
         var game = Directory.GetParent(wtf)!.FullName + Path.DirectorySeparatorChar;
         foreach (var name in new[] { "Wow", "WowClassic", "Wow-64", "WowClassicT" })
         {
@@ -90,10 +101,11 @@ public static class GameFolders
                     try { executable = process.MainModule?.FileName; }
                     catch (InvalidOperationException) { continue; }
                     catch (System.ComponentModel.Win32Exception) { executable = null; }
-                    if (executable == null || executable.StartsWith(game, StringComparison.OrdinalIgnoreCase))
-                        throw new IOException("Close WoW Forever so it finishes saving your settings, then try again.");
+                    if (executable == null ? blockUnknown : executable.StartsWith(game, StringComparison.OrdinalIgnoreCase))
+                        return true;
                 }
             }
         }
+        return false;
     }
 }

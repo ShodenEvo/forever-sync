@@ -7,6 +7,7 @@ namespace ForeverSync;
 
 internal enum CloseBehavior { Ask, Background, Exit }
 internal enum UpdateBehavior { Notify, Manual, InstallWhenIdle }
+internal enum ExitUploadMode { Ask, Automatic, Off }
 
 internal sealed class Preferences
 {
@@ -20,6 +21,8 @@ internal sealed class Preferences
     public string? SavedPassword { get; set; }
     public CloseBehavior WhenClosed { get; set; }
     public UpdateBehavior Updates { get; set; }
+    public ExitUploadMode AfterGame { get; set; }
+    internal string Folder => folder;
 
     internal static string ProfileFolder(string appDirectory) =>
         File.Exists(Path.Combine(appDirectory, "portable.flag"))

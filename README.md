@@ -12,10 +12,10 @@ The project page includes the setup guide, Windows editions, backup locations, a
 2. Choose the installer or portable edition for each x64 Windows PC. Both include the .NET runtime.
 3. Choose **Create an account** on the first PC. On the others, choose **Sign in**. These credentials belong to Forever Sync. Use a separate password from your game account.
 4. Close WoW Forever. The app looks for `E:\Games\World of Warcraft\_forever_\WTF` and common WoW install locations. Use **Browse** for a different location. You can select the game root, `_forever_`, or `WTF`.
-5. On the PC with the settings you want to keep, select a **WoW account** and choose **Upload from this PC**.
-6. On the other PC, select the same account and choose **Download to this PC**. Cloud accounts appear even on a fresh installation. Open the game after the download finishes.
+5. In version 1.3.0, choose **Entire WTF folder** and **Upload from this PC** on the PC with the settings you want to keep.
+6. On the other PC, use version 1.3.0 or later, select **Entire WTF folder** and choose **Download to this PC**. Confirm the replacement of all local accounts and game settings. Open WoW after the download finishes.
 
-If a cloud copy exists, the app shows its revision, upload time, source PC and compressed size. You choose the transfer direction each time. **Refresh** checks for updates from another PC. If two PCs upload against the same revision, the first upload succeeds and the second PC must refresh.
+Older single-account snapshots remain available under **Restore older account copy**. Restore one if needed before your first whole-folder upload. The app shows the cloud revision, upload time, source PC and compressed size. **Refresh** checks for changes from another PC. If two PCs upload against the same revision, the first upload succeeds and the second PC must refresh.
 
 Starting with 1.1.1, the upload bar shows the percentage, the amount of archive data sent, and the amount remaining. Once the counter reaches zero remaining, the app waits for the server to confirm the new cloud revision.
 
@@ -33,7 +33,15 @@ The updater checks the download size and SHA-256 digest published by GitHub. The
 
 Press **×** or **Alt+F4** and choose **Run in background** or **Exit Forever Sync**. Choose **Remember my choice** to skip the prompt next time. You can change it anytime under **When I close the window** in the sidebar.
 
-Double-click the green and gold tray icon to reopen the app, or right-click it for **Open Forever Sync** and **Exit Forever Sync**. Windows may place the icon under the tray overflow arrow. A transfer you already started can finish in the background. Choosing Exit during a transfer closes the app when the operation finishes. Uploads and downloads are started manually.
+Double-click the green and gold tray icon to reopen the app, or right-click it for **Open Forever Sync** and **Exit Forever Sync**. Windows may place the icon under the tray overflow arrow. A transfer you already started can finish in the background. Choosing Exit during a transfer closes the app when the operation finishes.
+
+## Upload after WoW closes
+
+First complete one whole-folder upload or download on this PC. Under **After WoW closes**, choose **Ask before uploading changes** (the default), **Upload changes automatically**, or **Off**. The watcher compares file contents after it observes the game exit. An unchanged folder skips the upload. If another PC updated the cloud copy, refresh and choose which revision to keep. Restoring an older single-account copy resets automatic uploads until the next manual whole-folder sync.
+
+The watcher runs while the desktop app is open or in the tray. To keep watching after exiting the app, choose **Install Windows service…**, approve the Windows administrator prompt, and sign out of Windows and back in. Windows starts a service instance for the signed-in user. The service uses the profile selected by **Use this profile with the Windows service**, including a portable profile. With the desktop closed, automatic mode uploads directly and ask mode queues a prompt for the next time the app opens.
+
+Use **Remove Windows service…** to uninstall the watcher for all users. The service has its own executable under Program Files. After updating the desktop client, remove and reinstall the service to update its copy.
 
 ## Sign-in on a shared or personal PC
 
@@ -43,9 +51,9 @@ The app keeps a separate encrypted session token between launches. Sign out when
 
 ## Settings and backups
 
-One upload contains the full contents of `WTF\Account\<selected account>`, including realm and character folders, SavedVariables, bindings and other account files. Addon programs under `Interface\AddOns` and machine-wide files such as `WTF\Config.wtf` are outside this scope. Install the addons you use on each PC.
+Each whole-folder upload includes `WTF\Config.wtf`, shared `SavedVariables`, all account and character folders, bindings, and any other game files inside the selected WTF folder. This includes machine-specific settings such as graphics options. Old Forever Sync recovery files under `WTF\.forever-sync` are excluded. Install the addon programs under `Interface\AddOns` separately.
 
-A download verifies the archive, unpacks it in a staging directory, and replaces the selected account folder. Any existing copy is kept at `WTF\.forever-sync\<account>\backup-<timestamp>-<id>`. The app displays the exact backup path. To recover one, close the game and the app, move the current account folder aside, then copy the backup directory to `WTF\Account\<account>` using the original account name. Other WoW accounts keep their own settings.
+A download verifies and stages the archive before replacing WTF. The previous folder is kept in `_forever_\.forever-sync\whole-wtf\backup-<timestamp>-<id>`, beside WTF. The app displays the exact backup path. To recover it, close the game and Forever Sync, move the current WTF folder aside and copy the backup folder back as `WTF`. An older single-account restore replaces only that account and keeps its backup under `WTF\.forever-sync\<account>`.
 
 The cloud holds the latest revision for each account. Local backups remain on the PC until you remove them. Each sync login supports 24 WoW accounts. A snapshot supports up to 32 MiB compressed, 256 MiB expanded and 25,000 file and directory entries.
 

@@ -44,3 +44,7 @@ Open Forever Sync, create a sync login, and upload one account with WoW closed. 
 ## Server storage
 
 The database stores salted bcrypt password hashes, expiring session-token hashes, per-login account metadata and compressed settings. Passwords must be nonempty and fit bcrypt's 72-byte UTF-8 input limit. HTTPS protects transfers. The desktop contains no shared API key. Someone inspecting their own client can discover the service address. Each sync request requires a valid user session and is scoped to that user's data. The hosting administrator can read the stored settings, so include the database in your private hosting backups. Registration is open to people who can reach the API and is rate-limited per IP address.
+
+## Upgrading for whole-folder sync
+
+For an existing installation, replace the hosted `wow-sync/api.php` with `public/api.php` from the 1.3.0 server package. The same database schema and private connection file support both versions. The updated API keeps the whole-folder snapshot out of older clients' account lists and reserves a separate slot for it. Existing account snapshots remain available for individual restores.

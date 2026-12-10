@@ -98,6 +98,12 @@ function revision(mixed $value): int {
     return $result;
 }
 
+const WHOLE_WTF = '.forever-sync-whole-wtf-v1';
+function checkSnapshotScope(string $name): void {
+    if ((strcasecmp($name, WHOLE_WTF) === 0) !== (($_GET['scope'] ?? '') === 'wtf'))
+        reject(400, 'Use the whole-folder sync client for this snapshot.');
+}
+
 function metadata(array $row): array {
     return [
         'name' => $row['account_name'], 'revision' => (int)$row['revision'],
@@ -106,7 +112,7 @@ function metadata(array $row): array {
     ];
 }
 
-function validateZip(string $file): void {
+function validateZip(string $file, bool $whole): void {
     $zip = new ZipArchive();
     if ($zip->open($file, ZipArchive::RDONLY | ZipArchive::CHECKCONS) !== true)
         reject(400, 'The uploaded settings archive is invalid.');
@@ -119,6 +125,8 @@ function validateZip(string $file): void {
             $entry = $zip->statIndex($i);
             if ($entry === false) reject(400, 'Invalid archive entry.');
             $name = $entry['name'];
+            if ($whole && (!str_starts_with($name, 'WTF/') || preg_match('~^WTF/\.forever-sync(?:/|$)~i', $name)))
+                reject(400, 'The whole-folder archive contains an unsupported path.');
             $directory = str_ends_with($name, '/');
             if ($directory) $name = substr($name, 0, -1);
             foreach (explode('/', $name) as $part) validateName($part);
@@ -141,6 +149,7 @@ function upload(PDO $db, int $user): void {
     if ($input['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($input['tmp_name']))
         reject(400, 'The upload was interrupted.');
     $name = validateName($_POST['name'] ?? null);
+    checkSnapshotScope($name);
     $expected = revision($_POST['revision'] ?? null);
     $device = $_POST['device'] ?? '';
     if (!is_string($device) || !mb_check_encoding($device, 'UTF-8') || mb_strlen($device, 'UTF-8') > 100
@@ -151,7 +160,7 @@ function upload(PDO $db, int $user): void {
     $sha = hash_file('sha256', $file);
     if (!is_string($_POST['sha256'] ?? null) || !hash_equals($sha, $_POST['sha256']))
         reject(400, 'The upload checksum did not match.');
-    validateZip($file);
+    validateZip($file, strcasecmp($name, WHOLE_WTF) === 0);
     $key = hash('sha256', mb_strtolower($name, 'UTF-8'), true);
     $db->beginTransaction();
     // A per-user lock also serializes concurrent first uploads of the same account.
@@ -165,7 +174,9 @@ function upload(PDO $db, int $user): void {
                     device_name = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [$bytes, $sha, $device, $id]);
         query($db, 'DELETE FROM fs_chunks WHERE account_id = ?', [$id]);
     } else {
-        if ((int)query($db, 'SELECT COUNT(*) FROM fs_accounts WHERE user_id = ?', [$user])->fetchColumn() >= 24)
+        if (strcasecmp($name, WHOLE_WTF) !== 0 && (int)query($db,
+            'SELECT COUNT(*) FROM fs_accounts WHERE user_id = ? AND name_key <> ?',
+            [$user, hash('sha256', WHOLE_WTF, true)])->fetchColumn() >= 24)
             reject(409, 'This sync login already stores the maximum of 24 WoW accounts.');
         query($db, 'INSERT INTO fs_accounts (user_id,name_key,account_name,revision,size_bytes,sha256,device_name,updated_at)
                     VALUES (?,?,?,1,?,?,?,UTC_TIMESTAMP())', [$user, $key, $name, $bytes, $sha, $device]);
@@ -187,6 +198,7 @@ function upload(PDO $db, int $user): void {
 function download(PDO $db, int $user): void {
     method('GET');
     $name = validateName($_GET['name'] ?? null);
+    checkSnapshotScope($name);
     $expected = revision($_GET['revision'] ?? null);
     $key = hash('sha256', mb_strtolower($name, 'UTF-8'), true);
     // Read metadata and all chunks from the same committed snapshot.
@@ -235,6 +247,8 @@ try {
         case 'accounts':
             method('GET');
             $rows = query($db, 'SELECT * FROM fs_accounts WHERE user_id = ? ORDER BY account_name', [$user])->fetchAll();
+            if (($_GET['include_wtf'] ?? '') !== '1')
+                $rows = array_values(array_filter($rows, fn($row) => strcasecmp($row['account_name'], WHOLE_WTF) !== 0));
             respond(['accounts' => array_map('metadata', $rows)]);
             break;
         case 'upload': upload($db, (int)$user); break;

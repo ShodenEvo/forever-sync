@@ -3,6 +3,12 @@ using System.Net;
 using System.Security.Cryptography;
 using ForeverSync;
 
+if (args.Contains("--service-only"))
+{
+    await ServiceSmoke.Run();
+    return;
+}
+
 if (args.Contains("--updates-only"))
 {
     await UpdateSmoke.Run();
@@ -121,7 +127,60 @@ try
     await first.Logout();
     await Expect(HttpStatusCode.Unauthorized, () => first.List(), "Signed-out session revoked");
     Check((await second.List()).Length == 1, "Logging out leaves the second PC signed in");
+    File.WriteAllText(Path.Combine(pc2, "Config.wtf"), "SET test 1");
+    Directory.CreateDirectory(Path.Combine(pc2, "Account", "SavedVariables"));
+    Directory.CreateDirectory(Path.Combine(pc2, "SavedVariables"));
+    File.WriteAllText(Path.Combine(pc2, "SavedVariables", "shared.lua"), "test");
+    Check(!GameFolders.Accounts(pc2).Contains("SavedVariables"), "Shared addon settings excluded from account choices");
     await UiSmoke.Run(root.FullName, pc2, endpoint, user, password);
     Check(true, "Desktop sign-in, account selection, sign-out, close prompt and tray lifecycle");
+    var whole = (await second.List()).Single(a => a.Name == AccountArchive.WholeFolder);
+    var wholeZip = Path.Combine(root.FullName, "whole.zip");
+    await second.Download(whole, wholeZip);
+    using (var archive = System.IO.Compression.ZipFile.OpenRead(wholeZip))
+        Check(archive.Entries.All(e => e.FullName.StartsWith("WTF/") && !e.FullName.StartsWith("WTF/.forever-sync/")) &&
+            archive.GetEntry("WTF/Config.wtf") != null && archive.GetEntry("WTF/SavedVariables/shared.lua") != null,
+            "Whole upload includes root settings and excludes old recovery data");
+    var original = AccountArchive.Restore(pc1, AccountArchive.WholeFolder, wholeZip);
+    Check(original != null && File.Exists(Path.Combine(original, "Account", "OtherAccount", "untouched.txt")) &&
+        File.Exists(Path.Combine(pc1, "Account", "LocalOnly", "only.txt")) && File.Exists(Path.Combine(pc1, "Account", account, relative)) &&
+        !Directory.Exists(Path.Combine(pc1, "Account", "OtherAccount")), "Whole restore backs up and replaces all accounts");
+    try { AccountArchive.Restore(pc1, AccountArchive.WholeFolder, zip1); throw new Exception("Account-only archive accepted as whole"); }
+    catch (InvalidDataException) { Check(File.Exists(Path.Combine(pc1, "Config.wtf")), "Account-only archive cannot replace WTF"); }
+    var profile = Preferences.Load(Path.Combine(root.FullName, "watcher"), endpoint);
+    profile.Username = user;
+    profile.Wtf = pc1;
+    using var watcherApi = new SyncClient(endpoint);
+    profile.StoreToken((await watcherApi.Authenticate(false, user, password)).Token);
+    profile.Save();
+    using (var history = GameExitSync.Open(GameExitSync.Journal(profile, pc1)))
+        history.Record(whole.Revision, GameExitSync.ContentHash(wholeZip));
+    Task<string?> Poll(bool playing, Func<Task<bool?>>? ask = null) => GameExitSync.Poll(profile, ask, default, _ => playing);
+    Task<bool?> UnexpectedPrompt() => throw new Exception("Prompted for unchanged settings");
+    async Task<int> Revision() => (await second.List()).Single(a => a.Name == AccountArchive.WholeFolder).Revision;
+    await Poll(true);
+    await Poll(false, UnexpectedPrompt);
+    Check(await Revision() == whole.Revision, "Unchanged whole folder skips prompt and upload");
+    await Poll(true);
+    File.AppendAllText(Path.Combine(pc1, "Config.wtf"), " edited");
+    await Poll(false);
+    int prompts = 0;
+    await Poll(false, () => { prompts++; return Task.FromResult<bool?>(false); });
+    await Poll(false, UnexpectedPrompt);
+    Check(prompts == 1 && await Revision() == whole.Revision, "Service defers prompt and desktop decline skips upload");
+    await Poll(true);
+    await Poll(false, () => Task.FromResult<bool?>(true));
+    Check(await Revision() == whole.Revision + 1, "Confirmed exit upload");
+    profile.AfterGame = ExitUploadMode.Automatic;
+    profile.Save();
+    await Poll(true);
+    File.AppendAllText(Path.Combine(pc1, "Config.wtf"), " auto");
+    await Poll(false);
+    Check(await Revision() == whole.Revision + 2, "Unattended changed-folder upload");
+    await second.Upload(AccountArchive.WholeFolder, whole.Revision + 2, wholeZip);
+    await Poll(true);
+    File.AppendAllText(Path.Combine(pc1, "Config.wtf"), " conflict");
+    Check((await Poll(false))!.Contains("cloud WTF folder has changed") && await Revision() == whole.Revision + 3,
+        "Background upload preserves newer revision from another PC");
 }
 finally { root.Delete(true); }

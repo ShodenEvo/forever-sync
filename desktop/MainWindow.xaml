@@ -56,8 +56,8 @@
       <Button x:Name="SwitchAuth" Content="Create an account" Click="SwitchAuth_Click"/>
      </StackPanel>
      <StackPanel x:Name="SyncPanel" Visibility="Collapsed">
-      <TextBlock Text="Account sync" FontSize="32" FontWeight="SemiBold"/>
-      <TextBlock Text="Move your character and addon settings between computers." Style="{StaticResource Caption}"/>
+      <TextBlock Text="WTF folder sync" FontSize="32" FontWeight="SemiBold"/>
+      <TextBlock Text="Sync game settings, characters and addon preferences across all accounts." Style="{StaticResource Caption}"/>
       <Border Style="{StaticResource Card}"><StackPanel>
        <TextBlock Text="Game installation" FontSize="18" FontWeight="SemiBold"/>
        <TextBlock x:Name="PathLabel" Style="{StaticResource Caption}"/>
@@ -65,9 +65,9 @@
       </StackPanel></Border>
       <Border Style="{StaticResource Card}"><StackPanel>
        <DockPanel><Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh_Click" Padding="12,4" MinHeight="28"/>
-        <TextBlock Text="WoW account" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <TextBlock Text="Settings to sync" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
        </DockPanel>
-       <ComboBox x:Name="AccountPicker" Margin="0,10,0,0" Padding="8,6" MinHeight="34" AutomationProperties.Name="WoW account" SelectionChanged="Account_Changed"/>
+       <ComboBox x:Name="AccountPicker" DisplayMemberPath="Value" SelectedValuePath="Key" Margin="0,10,0,0" Padding="8,6" MinHeight="34" AutomationProperties.Name="Settings to sync" SelectionChanged="Account_Changed"/>
        <TextBlock x:Name="AccountInfo" Foreground="{StaticResource Muted}" Margin="0,6,0,0" FontSize="13"/>
       </StackPanel></Border>
       <Border Style="{StaticResource Card}"><StackPanel>
@@ -75,6 +75,19 @@
        <TextBlock x:Name="CloudInfo" Style="{StaticResource Caption}"/>
        <WrapPanel><Button x:Name="UploadButton" Content="Upload from this PC" Click="Upload_Click" Style="{StaticResource Primary}" Margin="0,0,8,4"/>
         <Button x:Name="DownloadButton" Content="Download to this PC" Click="Download_Click" Margin="0,0,0,4"/></WrapPanel>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <TextBlock Text="After WoW closes" FontSize="18" FontWeight="SemiBold"/>
+       <ComboBox x:Name="ExitUploadPicker" Margin="0,8,0,0" Padding="8,5" AutomationProperties.Name="After WoW closes" SelectedValuePath="Tag">
+        <ComboBoxItem Content="Ask before uploading changes" Tag="Ask"/>
+        <ComboBoxItem Content="Upload changes automatically" Tag="Automatic"/>
+        <ComboBoxItem Content="Off" Tag="Off"/>
+       </ComboBox>
+       <TextBlock Text="Starts after the first whole-folder upload or download on this PC." Style="{StaticResource Caption}"/>
+       <CheckBox x:Name="ServiceProfile" Content="Use this profile with the Windows service" Click="ServiceProfile_Click"/>
+       <Button x:Name="ManageService" Content="Install Windows service…" HorizontalAlignment="Left" Click="ManageService_Click" Margin="0,8,0,0"/>
+       <TextBlock x:Name="ServiceInfo" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+       <TextBlock x:Name="WatcherInfo" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
       </StackPanel></Border>
      </StackPanel>
     </Grid>

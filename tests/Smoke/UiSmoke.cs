@@ -51,12 +51,15 @@ internal static class UiSmoke
                         passwordBox.Password = password;
                         remember.IsChecked = true;
                         Click("AuthButton");
-                        await Wait(() => Control<Button>("DownloadButton").IsVisible && Control<Button>("DownloadButton").IsEnabled);
+                        await Wait(() => Control<Button>("UploadButton").IsVisible && Control<Button>("UploadButton").IsEnabled);
                         if (!Control<Button>("UploadButton").IsEnabled ||
-                            Control<TextBlock>("TransferTitle").Text != "Choose a sync direction" ||
+                            Control<TextBlock>("TransferTitle").Text != "Sync settings" ||
                             Control<TextBlock>("PathLabel").Text != wtf) throw new Exception("Desktop sync state incorrect");
                         var accounts = Control<ComboBox>("AccountPicker");
-                        accounts.SelectedItem = "LocalOnly";
+                        if (accounts.SelectedValue as string != AccountArchive.WholeFolder) throw new Exception("Whole folder should be selected by default.");
+                        accounts.SelectedValue = "12345678#1";
+                        if (Control<Button>("UploadButton").IsEnabled || !Control<Button>("DownloadButton").IsEnabled) throw new Exception("Legacy restore selection failed.");
+                        accounts.SelectedValue = AccountArchive.WholeFolder;
                         if (!Control<Button>("UploadButton").IsEnabled || Control<Button>("DownloadButton").IsEnabled)
                             throw new Exception("Expected a local account with no cloud copy");
                         var bar = Control<ProgressBar>("BusyBar");
@@ -70,7 +73,7 @@ internal static class UiSmoke
                         };
                         Click("UploadButton");
                         await Wait(() => Control<Button>("DownloadButton").IsEnabled && !bar.IsVisible);
-                        if (!displayedComplete || detail.IsVisible || !Control<TextBlock>("Status").Text.StartsWith("Uploaded LocalOnly"))
+                        if (!displayedComplete || detail.IsVisible || !Control<TextBlock>("Status").Text.StartsWith("Uploaded the WTF folder"))
                             throw new Exception("Desktop upload progress or completion status incorrect");
                         Click("SignOutButton");
                         await Wait(() => Control<Button>("AuthButton").IsVisible && Control<Button>("AuthButton").IsEnabled);
