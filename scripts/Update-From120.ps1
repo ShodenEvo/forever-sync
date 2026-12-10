@@ -51,7 +51,7 @@ try {
         } finally { $out.Dispose() }
     } finally { $old.Dispose() }
     if ((Get-FileHash -LiteralPath $stage).Hash -ne $plan.Target) { throw 'The reconstructed executable failed verification.' }
-    [IO.File]::WriteAllText($stage + ':Zone.Identifier', "[ZoneTransfer]`r`nZoneId=3`r`n")
+    Set-Content -LiteralPath $stage -Stream Zone.Identifier -Value @('[ZoneTransfer]', 'ZoneId=3') -Encoding ASCII
     [IO.File]::Replace($stage, $target, $target + '.previous')
     Write-Output "Forever Sync 1.3.0 is ready. Open $target to continue."
 } finally { if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage } }
