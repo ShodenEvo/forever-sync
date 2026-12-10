@@ -20,7 +20,7 @@ internal sealed class Preferences
     public string? SavedToken { get; set; }
     public string? SavedPassword { get; set; }
     public CloseBehavior WhenClosed { get; set; }
-    public UpdateBehavior Updates { get; set; }
+    public UpdateBehavior Updates { get; set; } = UpdateBehavior.InstallWhenIdle;
     public ExitUploadMode AfterGame { get; set; }
     internal string Folder => folder;
 

@@ -2,7 +2,7 @@
 
 Forever Sync copies a WoW Forever account's character and addon settings between Windows PCs. Each Forever Sync login has its own cloud storage. Sign in with the same username on the computers you want to sync.
 
-**Forever Sync 1.2.0 for Windows x64.** Choose the installer, portable ZIP, or standalone EXE. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.2.0)
+**Forever Sync 1.3.0 for Windows x64.** Choose the installer, portable ZIP, or standalone EXE. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.3.0)
 
 The project page includes the setup guide, Windows editions, backup locations, and release status. Forever Sync is licensed under MIT. [Project page](https://shodenevo.github.io/forever-sync/) · [MIT license](LICENSE)
 
@@ -21,9 +21,11 @@ Starting with 1.1.1, the upload bar shows the percentage, the amount of archive 
 
 ## Windows editions
 
-Version 1.2.0 shows the running version in the sidebar. **Check for updates** looks for the latest stable GitHub release. **Notify me** checks on startup and daily while the app is running. Choose **Install when idle** to download and apply a verified update after any active sync finishes, or **Manual checks only** to turn off automatic checks.
+**Check for updates** checks GitHub for a newer stable version and downloads it when idle. New profiles default to **Install when idle**. Existing preferences are preserved. **Notify me** offers an update button after a scheduled check. **Manual checks only** turns off scheduled checks.
 
-The updater checks the download size and SHA-256 digest published by GitHub. The installed edition opens Windows Installer and closes Forever Sync. The portable and standalone editions replace the executable in its current folder, keep the previous executable as `ForeverSync.exe.previous`, and offer **Restart Forever Sync**. The portable `Data` folder stays in place. Versions before 1.2.0 need one manual upgrade to get the updater.
+Starting with 1.3.0, all three desktop editions update the current executable in place. The updater uses the release block map to reuse matching local data and requests changed byte ranges from GitHub. It checks the size and SHA-256 of the complete executable before replacing it. Choose **Restart Forever Sync** to run it. The previous executable stays beside it as `ForeverSync.exe.previous`. A release without a block map or a server that ignores range requests can require a full EXE download. Windows Installed Apps shows the version of the MSI originally installed. The sidebar shows the running version.
+
+**One-time upgrade from 1.2.0.** Its built-in updater uses the MSI for installed copies and the full EXE for other copies. To download just the changed ranges, exit Forever Sync, extract the [1.2.0 incremental updater](https://github.com/ShodenEvo/forever-sync/releases/download/v1.3.0/ForeverSync-Update-from-1.2.0.zip), open PowerShell in that folder and run `.\Update-From120.ps1`. For portable or standalone copies, supply `-Executable "D:\path\to\ForeverSync.exe"`. The script checks both the original binary and the published target checksum.
 
 - **Installer** — Open `ForeverSync-Setup-x64.msi`, then launch **Forever Sync** from Start. It installs for the current Windows user. To uninstall, open **Settings → Apps → Installed apps**. Your settings and game backups are preserved.
 - **Portable** — Extract **all** of `ForeverSync-Portable-x64.zip` into a writable folder, then open `ForeverSync.exe`. Keep `portable.flag` next to it. The app stores preferences in the adjacent `Data` folder. To update, exit the app and extract the new ZIP into the same folder. Sign in again when moving to a different PC or Windows user. Windows protects saved credentials for the original user.
@@ -41,7 +43,7 @@ First complete one whole-folder upload or download on this PC. Under **After WoW
 
 The watcher runs while the desktop app is open or in the tray. To keep watching after exiting the app, choose **Install Windows service…**, approve the Windows administrator prompt, and sign out of Windows and back in. Windows starts a service instance for the signed-in user. The service uses the profile selected by **Use this profile with the Windows service**, including a portable profile. With the desktop closed, automatic mode uploads directly and ask mode queues a prompt for the next time the app opens.
 
-Use **Remove Windows service…** to uninstall the watcher for all users. The service has its own executable under Program Files. After updating the desktop client, remove and reinstall the service to update its copy.
+Use **Remove Windows service…** to uninstall the watcher for all users. The watcher has its own executable under Program Files. If it is older, choose **Update Windows service…** and approve the Windows prompt. The updated service runs at the next Windows sign-in.
 
 ## Sign-in on a shared or personal PC
 
@@ -85,7 +87,7 @@ On the signing machine, install the .NET 10 SDK and the Windows SDK x64 Signing 
   .\build.ps1 -SigningMetadata .\metadata.json -SigningClientDll 'C:\SigningTools\x64\Azure.CodeSigning.Dlib.dll'
   ```
 
-The build signs and timestamps the app assembly, bundled executable, and MSI. Each must pass Windows Authenticode verification before new packages are published to `dist/release/windows-x64/`. The portable ZIP contains the same signed executable. The MSI build restores the pinned WiX SDK through NuGet.
+The build signs and timestamps the app assembly, bundled executable, and MSI. Each must pass Windows Authenticode verification before new packages are published to `dist/release/windows-x64/`. The portable ZIP contains the same signed executable. Publish the generated `ForeverSync.blocks.json` beside the EXE in each GitHub release so clients can download changed blocks. The MSI build restores the pinned WiX SDK through NuGet.
 
 Before the first public release, copy the exact signed executable to a clean Windows 11 PC with Smart App Control **On**. In **Properties → Digital Signatures**, verify the expected publisher and valid signature. Launch the app and confirm the sign-in screen opens. This tests the same file and Windows policy your users will encounter.
 

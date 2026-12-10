@@ -85,7 +85,10 @@ try {
     } finally { $zip.Dispose() }
 
     [void][IO.Directory]::CreateDirectory($clientDir)
-    foreach ($artifact in @($executable, $installer, $portable)) {
+    $blockMap = Join-Path $stage 'ForeverSync.blocks.json'
+    & dotnet run --project (Join-Path $PSScriptRoot 'tools\UpdateMap') -c Release -- $executable $blockMap
+    if ($LASTEXITCODE -ne 0) { throw 'The incremental update map build failed.' }
+    foreach ($artifact in @($executable, $installer, $portable, $blockMap)) {
         $destination = Join-Path $clientDir (Split-Path $artifact -Leaf)
         if (Test-Path -LiteralPath $destination) {
             [IO.File]::Replace($artifact, $destination, [NullString]::Value)

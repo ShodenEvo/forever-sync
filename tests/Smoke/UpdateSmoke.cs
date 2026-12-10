@@ -6,6 +6,7 @@ internal static class UpdateSmoke
 {
     public static async Task Run()
     {
+        await IncrementalUpdateSmoke.Run();
         byte[] data = RandomNumberGenerator.GetBytes(200000);
         string digest = "sha256:" + Convert.ToHexString(SHA256.HashData(data));
         var exe = new ReleaseUpdates.AssetInfo(ReleaseUpdates.Executable, digest, data.Length, "uploaded");

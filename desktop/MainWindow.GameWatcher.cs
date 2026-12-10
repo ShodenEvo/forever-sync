@@ -35,6 +35,7 @@ public partial class MainWindow
     void ShowServiceSetup()
     {
         bool installed = ServiceSetup.Installed;
+        UpdateService.Visibility = installed && ServiceSetup.UpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
         ManageService.Content = installed ? "Remove Windows service…" : "Install Windows service…";
         ServiceInfo.Text = installed ? "Windows starts the service at sign-in. Ask mode waits for the desktop app."
             : "The service can upload while the desktop app is closed.";
@@ -42,9 +43,11 @@ public partial class MainWindow
 
     async void ManageService_Click(object sender, RoutedEventArgs e)
     {
-        bool install = !ServiceSetup.Installed;
+        bool upgrade = sender == UpdateService;
+        bool install = upgrade || !ServiceSetup.Installed;
         if (!ReleaseUpdates.IsPackaged) { Say("Use a packaged Windows edition for service setup.", true); return; }
-        if (!Confirm("Windows service", install ? "Install the per-user watcher on this PC and enable this profile? Windows will request administrator approval."
+        if (!Confirm("Windows service", upgrade ? "Update the installed watcher with this desktop version? Windows will request administrator approval."
+            : install ? "Install the per-user watcher on this PC and enable this profile? Windows will request administrator approval."
             : "Remove the watcher from this PC for all Windows users?")) return;
         await Run("Configuring the Windows service…", async () =>
         {
@@ -53,6 +56,7 @@ public partial class MainWindow
             await setup.WaitForExitAsync();
             ShowServiceSetup();
             if (setup.ExitCode != 0) throw new InvalidOperationException("Service setup did not finish.");
+            if (upgrade) { Say("Service updated. Sign out of Windows and back in to run the new version."); return; }
             GameWatchService.SelectProfile(prefs.Folder, install);
             ServiceProfile.IsChecked = install;
             Say(install ? "Service installed. Sign out of Windows and back in to start it." : "Service removed. Sign out of Windows to end the current instance.");

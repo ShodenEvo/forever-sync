@@ -9,6 +9,10 @@ internal static class ServiceSetup
 {
     const string Key = @"SYSTEM\CurrentControlSet\Services\" + GameWatchService.NameInScm;
     internal static bool Installed { get { using var key = Registry.LocalMachine.OpenSubKey(Key); return key != null; } }
+    internal static string WorkerPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "EITS Forever Sync Watcher", "ForeverSync.exe");
+    internal static bool UpdateAvailable => File.Exists(WorkerPath) &&
+        Version.TryParse(FileVersionInfo.GetVersionInfo(WorkerPath).FileVersion, out var version) &&
+        Version.Parse(version.ToString(3)) < ReleaseUpdates.Current;
 
     static void Sc(params string[] arguments)
     {
@@ -27,8 +31,8 @@ internal static class ServiceSetup
         using var identity = WindowsIdentity.GetCurrent();
         if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator) || !ReleaseUpdates.IsPackaged)
             throw new InvalidOperationException("Run service setup from a packaged Forever Sync client with administrator approval.");
-        string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "EITS Forever Sync Watcher");
-        string exe = Path.Combine(directory, "ForeverSync.exe");
+        string exe = WorkerPath;
+        string directory = Path.GetDirectoryName(exe)!;
         string command = $"\"{exe}\" --service";
         GameFolders.EnsurePlainPath(exe);
         using var key = Registry.LocalMachine.OpenSubKey(Key);

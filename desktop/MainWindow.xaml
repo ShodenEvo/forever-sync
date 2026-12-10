@@ -86,6 +86,7 @@
        <TextBlock Text="Starts after the first whole-folder upload or download on this PC." Style="{StaticResource Caption}"/>
        <CheckBox x:Name="ServiceProfile" Content="Use this profile with the Windows service" Click="ServiceProfile_Click"/>
        <Button x:Name="ManageService" Content="Install Windows service…" HorizontalAlignment="Left" Click="ManageService_Click" Margin="0,8,0,0"/>
+       <Button x:Name="UpdateService" Content="Update Windows service…" HorizontalAlignment="Left" Click="ManageService_Click" Visibility="Collapsed" Margin="0,4,0,0"/>
        <TextBlock x:Name="ServiceInfo" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
        <TextBlock x:Name="WatcherInfo" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
       </StackPanel></Border>

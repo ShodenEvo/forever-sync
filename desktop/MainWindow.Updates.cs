@@ -13,6 +13,7 @@ public partial class MainWindow
     readonly CancellationTokenSource updateLifetime = new();
     AppUpdate? available;
     bool checking;
+    bool requestedInstall;
     string? restartPath;
 
     void RefreshUpdateButton()
@@ -47,12 +48,15 @@ public partial class MainWindow
 
     void QueueAutomaticInstall()
     {
-        if (prefs.Updates != UpdateBehavior.InstallWhenIdle || available == null) return;
+        if ((!requestedInstall && prefs.Updates != UpdateBehavior.InstallWhenIdle) || available == null) return;
         _ = Dispatcher.InvokeAsync(async () =>
         {
-            if (prefs.Updates == UpdateBehavior.InstallWhenIdle && available is { } update &&
+            if ((requestedInstall || prefs.Updates == UpdateBehavior.InstallWhenIdle) && available is { } update &&
                 !busy && !checking && !exitRequested && IsEnabled && !updateLifetime.IsCancellationRequested)
+            {
+                requestedInstall = false;
                 await ApplyUpdate(update);
+            }
         }, DispatcherPriority.Background);
     }
 
@@ -64,6 +68,7 @@ public partial class MainWindow
         try
         {
             available = await ReleaseUpdates.Check(updateLifetime.Token);
+            requestedInstall = manual && available != null;
             UpdateStatus.Text = available != null ? $"Version {available.Version} is available." :
                 manual ? "No newer stable release." : "";
         }
@@ -90,11 +95,6 @@ public partial class MainWindow
         }
         if (available is not { } update) { await CheckForUpdate(true); return; }
 
-        bool installer = update.Asset == ReleaseUpdates.Installer;
-        string action = installer ? "Forever Sync will close and Windows Installer will open." :
-            "You can restart Forever Sync when the download finishes.";
-        if (MessageBox.Show(this, $"Download Forever Sync {update.Version} from GitHub?\n\n{action}",
-            "Update Forever Sync", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         await ApplyUpdate(update);
     }
 
@@ -107,39 +107,27 @@ public partial class MainWindow
             UpdateStatus.Text = "Use a packaged Windows edition to install updates.";
             return;
         }
-        bool installer = update.Asset == ReleaseUpdates.Installer;
-        await Run("Downloading the application update…", async () =>
+        await Run("Preparing the application update…", async () =>
         {
+            available = null;
             string exe = Environment.ProcessPath!;
             string? staged = null;
             try
             {
-                string folder = installer ? Directory.CreateTempSubdirectory("ForeverSync-update-").FullName : Path.GetDirectoryName(exe)!;
-                staged = Path.Combine(folder, installer ? update.Asset : $".ForeverSync-{Guid.NewGuid():N}.tmp");
+                staged = Path.Combine(Path.GetDirectoryName(exe)!, $".ForeverSync-{Guid.NewGuid():N}.tmp");
                 BusyBar.IsIndeterminate = false;
                 var progress = new Progress<int>(percent =>
                 {
-                    if (available == update && busy) BusyBar.Value = percent;
+                    if (busy) BusyBar.Value = percent;
                 });
-                await ReleaseUpdates.Download(update, staged, progress, updateLifetime.Token);
-                if (installer)
-                {
-                    Process.Start(new ProcessStartInfo(staged) { UseShellExecute = true });
-                    staged = null; // Windows Installer still needs the downloaded package.
-                    exitRequested = true;
-                }
-                else
-                {
-                    ReleaseUpdates.ReplaceExecutable(staged, exe, update.Version);
-                    restartPath = exe;
-                    UpdateStatus.Text = $"Version {update.Version} is ready to restart.";
-                }
-                available = null;
+                await Task.Run(() => ReleaseUpdates.Download(update, exe, staged, progress, updateLifetime.Token));
+                ReleaseUpdates.ReplaceExecutable(staged, exe, update.Version);
+                restartPath = exe;
+                UpdateStatus.Text = $"Version {update.Version} is ready to restart.";
                 Say("");
             }
-            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or Win32Exception or IOException or UnauthorizedAccessException or InvalidDataException)
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or Win32Exception or IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
             {
-                available = null;
                 UpdateStatus.Text = "Update interrupted. Check again to retry.";
                 Say(ex.Message, true);
             }
