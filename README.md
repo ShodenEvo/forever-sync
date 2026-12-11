@@ -2,7 +2,7 @@
 
 Forever Sync copies a WoW Forever account's character and addon settings between Windows PCs. Each Forever Sync login has its own cloud storage. Sign in with the same username on the computers you want to sync.
 
-**Forever Sync 1.3.0 for Windows x64.** Choose the installer, portable ZIP, or standalone EXE. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.3.0)
+**Forever Sync 1.3.1 for Windows x64.** Choose the installer, portable ZIP, or standalone EXE. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.3.1)
 
 The project page includes the setup guide, Windows editions, backup locations, and release status. Forever Sync is licensed under MIT. [Project page](https://shodenevo.github.io/forever-sync/) · [MIT license](LICENSE)
 
@@ -12,8 +12,8 @@ The project page includes the setup guide, Windows editions, backup locations, a
 2. Choose the installer or portable edition for each x64 Windows PC. Both include the .NET runtime.
 3. Choose **Create an account** on the first PC. On the others, choose **Sign in**. These credentials belong to Forever Sync. Use a separate password from your game account.
 4. Close WoW Forever. The app looks for `E:\Games\World of Warcraft\_forever_\WTF` and common WoW install locations. Use **Browse** for a different location. You can select the game root, `_forever_`, or `WTF`.
-5. In version 1.3.0, choose **Entire WTF folder** and **Upload from this PC** on the PC with the settings you want to keep.
-6. On the other PC, use version 1.3.0 or later, select **Entire WTF folder** and choose **Download to this PC**. Confirm the replacement of all local accounts and game settings. Open WoW after the download finishes.
+5. Choose **Upload from this PC** on the PC with the settings you want to keep.
+6. On the other PC, use version 1.3.0 or later and choose **Download to this PC**. Confirm the replacement of all local accounts and game settings. Open WoW after the download finishes.
 
 Older single-account snapshots remain available under **Restore older account copy**. Restore one if needed before your first whole-folder upload. The app shows the cloud revision, upload time, source PC and compressed size. **Refresh** checks for changes from another PC. If two PCs upload against the same revision, the first upload succeeds and the second PC must refresh.
 

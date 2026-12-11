@@ -55,11 +55,13 @@ internal static class UiSmoke
                         if (!Control<Button>("UploadButton").IsEnabled ||
                             Control<TextBlock>("TransferTitle").Text != "Sync settings" ||
                             Control<TextBlock>("PathLabel").Text != wtf) throw new Exception("Desktop sync state incorrect");
-                        var accounts = Control<ComboBox>("AccountPicker");
-                        if (accounts.SelectedValue as string != AccountArchive.WholeFolder) throw new Exception("Whole folder should be selected by default.");
-                        accounts.SelectedValue = "12345678#1";
-                        if (Control<Button>("UploadButton").IsEnabled || !Control<Button>("DownloadButton").IsEnabled) throw new Exception("Legacy restore selection failed.");
-                        accounts.SelectedValue = AccountArchive.WholeFolder;
+                        if (window.FindName("AccountPicker") != null || !Control<Button>("LegacyRestoreButton").IsVisible)
+                            throw new Exception("Unexpected whole-folder sync or legacy recovery controls.");
+                        Click("LegacyRestoreButton");
+                        var menu = Control<Button>("LegacyRestoreButton").ContextMenu!;
+                        if (!menu.Items.OfType<MenuItem>().Any(item => (item.Header as TextBlock)?.Text == "12345678#1"))
+                            throw new Exception("Legacy recovery copy missing.");
+                        menu.IsOpen = false;
                         if (!Control<Button>("UploadButton").IsEnabled || Control<Button>("DownloadButton").IsEnabled)
                             throw new Exception("Expected a local account with no cloud copy");
                         var bar = Control<ProgressBar>("BusyBar");

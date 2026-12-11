@@ -15,13 +15,11 @@ public partial class MainWindow : Window
 {
     readonly Preferences prefs;
     Dictionary<string, Snapshot> cloud = new(StringComparer.OrdinalIgnoreCase);
-    HashSet<string> local = new(StringComparer.OrdinalIgnoreCase);
     SyncClient? client;
     string? wtf;
     bool register, busy, haveCloudList, passwordWasFilled;
     Forms.NotifyIcon? tray;
     bool exitRequested, notified;
-    string? Account => AccountPicker.SelectedValue as string;
 
     public MainWindow() : this(Preferences.Load()) { }
 
@@ -276,9 +274,9 @@ public partial class MainWindow : Window
         client?.Dispose();
         client = null;
         cloud.Clear();
-        local.Clear();
         haveCloudList = false;
-        AccountPicker.ItemsSource = null;
+        LegacyRestoreButton.ContextMenu = null;
+        LegacyRestoreButton.Visibility = Visibility.Collapsed;
         prefs.SavedToken = null;
         prefs.LastAccount = null;
         SyncPanel.Visibility = SignOutButton.Visibility = Visibility.Collapsed;
@@ -335,45 +333,37 @@ public partial class MainWindow : Window
 
     async Task Refresh()
     {
-        var selected = Account ?? AccountArchive.WholeFolder;
         haveCloudList = false;
         cloud.Clear();
         PathLabel.Text = wtf ?? "Choose your WoW Forever installation or WTF folder.";
         ShowAccount();
-        local = new HashSet<string>(wtf == null ? [] : GameFolders.Accounts(wtf), StringComparer.OrdinalIgnoreCase);
-        if (Directory.Exists(wtf)) local.Add(AccountArchive.WholeFolder);
-        SetChoices(selected);
         cloud = (await client!.List()).ToDictionary(a => a.Name, StringComparer.OrdinalIgnoreCase);
         haveCloudList = true;
-        SetChoices(selected);
+        ShowAccount();
         Say("");
     }
 
-    void SetChoices(string? selected)
+    void ShowLegacyCopies(object sender, RoutedEventArgs e)
     {
-        var choices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [AccountArchive.WholeFolder] = "Entire WTF folder" };
+        var menu = new ContextMenu { PlacementTarget = LegacyRestoreButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         foreach (var name in cloud.Keys.Order(StringComparer.OrdinalIgnoreCase))
-            if (!choices.ContainsKey(name)) choices.Add(name, $"Restore older account copy · {name}");
-        AccountPicker.ItemsSource = choices;
-        AccountPicker.SelectedValue = selected != null && choices.ContainsKey(selected) ? selected : AccountArchive.WholeFolder;
-        ShowAccount();
-    }
-
-    void Account_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (IsLoaded) ShowAccount();
+        {
+            if (StringComparer.OrdinalIgnoreCase.Equals(name, AccountArchive.WholeFolder)) continue;
+            var item = new MenuItem { Header = new TextBlock { Text = name } };
+            item.Click += async (_, _) => await Download(name);
+            menu.Items.Add(item);
+        }
+        LegacyRestoreButton.ContextMenu = menu;
+        menu.IsOpen = true;
     }
 
     void ShowAccount()
     {
-        var account = Account;
-        var remote = account == null ? null : cloud.GetValueOrDefault(account);
-        bool onPc = account != null && local.Contains(account);
-        bool whole = account == AccountArchive.WholeFolder;
-        UploadButton.IsEnabled = haveCloudList && whole && onPc;
+        var remote = cloud.GetValueOrDefault(AccountArchive.WholeFolder);
+        UploadButton.IsEnabled = haveCloudList && Directory.Exists(wtf);
         DownloadButton.IsEnabled = haveCloudList && wtf != null && remote != null;
-        AccountInfo.Text = whole ? "Includes Config.wtf, shared SavedVariables and every folder under Account."
-            : "Restores only this account from an earlier version of Forever Sync.";
+        LegacyRestoreButton.Visibility = haveCloudList && wtf != null && cloud.Keys.Any(name =>
+            !StringComparer.OrdinalIgnoreCase.Equals(name, AccountArchive.WholeFolder)) ? Visibility.Visible : Visibility.Collapsed;
         TransferTitle.Text = remote != null ? "Choose a sync direction" : "Sync settings";
         CloudInfo.Text = !haveCloudList ? "Refresh to check the cloud copy."
             : remote != null ? $"Cloud revision {remote.Revision} · {remote.Updated.ToLocalTime():g} · {remote.Device} · {Size(remote.Bytes)}"
@@ -402,7 +392,8 @@ public partial class MainWindow : Window
 
     async void Upload_Click(object sender, RoutedEventArgs e)
     {
-        if (wtf == null || Account is not string name || name != AccountArchive.WholeFolder || !haveCloudList || !local.Contains(name)) return;
+        const string name = AccountArchive.WholeFolder;
+        if (wtf == null || !haveCloudList || !Directory.Exists(wtf)) return;
         var existing = cloud.GetValueOrDefault(name);
         if (existing != null && !Confirm("Replace the cloud copy?",
             $"Upload the entire WTF folder from this PC and replace cloud revision {existing.Revision} from {existing.Device}?")) return;
@@ -433,14 +424,16 @@ public partial class MainWindow : Window
         });
     }
 
-    async void Download_Click(object sender, RoutedEventArgs e)
+    async void Download_Click(object sender, RoutedEventArgs e) => await Download(AccountArchive.WholeFolder);
+
+    async Task Download(string name)
     {
-        if (wtf == null || Account is not string name || !haveCloudList || !cloud.TryGetValue(name, out var remote)) return;
+        if (busy || wtf == null || !haveCloudList || !cloud.TryGetValue(name, out var remote)) return;
         bool whole = name == AccountArchive.WholeFolder;
         string label = whole ? "the entire WTF folder" : name;
         var detail = $"Download revision {remote.Revision} of {label} from {remote.Device} to this PC?";
         if (whole) detail += "\n\nThis replaces settings for every account and this PC's game settings. Your current WTF folder will be kept as a local backup.";
-        else if (local.Contains(name)) detail += "\n\nYour current account folder will be saved as a local backup before replacement.";
+        else if (Directory.Exists(Path.Combine(wtf, "Account", name))) detail += "\n\nYour current account folder will be saved as a local backup before replacement.";
         if (!Confirm("Download account settings?", detail)) return;
         await Run("Downloading and checking account settings…", async () =>
         {
@@ -453,7 +446,6 @@ public partial class MainWindow : Window
                 string? backup = await Task.Run(() => AccountArchive.Restore(wtf, name, temp));
                 if (whole) history.Record(remote.Revision, await Task.Run(() => GameExitSync.ContentHash(temp)));
                 else history.Reset();
-                local.Add(name);
                 prefs.LastAccount = name;
                 prefs.Wtf = wtf;
                 prefs.Save();
