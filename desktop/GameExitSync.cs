@@ -98,7 +98,7 @@ internal sealed class GameExitSync : IDisposable
     public void Reset() => Record(0, "");
 
     internal static async Task<string?> Poll(Preferences prefs, Func<Task<bool?>>? confirm,
-        CancellationToken token, Func<string, bool>? gameRunning = null)
+        CancellationToken token, Func<string, bool>? gameRunning = null, Action<long, long>? uploadProgress = null)
     {
         if (prefs.Wtf is not { } wtf || prefs.SavedToken == null) return null;
         string file = Journal(prefs, wtf);
@@ -149,10 +149,13 @@ internal sealed class GameExitSync : IDisposable
                     }
                     var current = Preferences.Load(prefs.Folder, prefs.ServiceAddress);
                     if (current.AfterGame != prefs.AfterGame || current.SavedToken != prefs.SavedToken ||
-                        current.Wtf != prefs.Wtf || current.Username != prefs.Username || current.ReadToken() is not string bearer) return null;
+                        current.Wtf != prefs.Wtf || current.Username != prefs.Username)
+                        return "Upload skipped because the sync profile changed. Check the active folder and sign-in.";
+                    if (current.ReadToken() is not string bearer)
+                        throw new SyncError(HttpStatusCode.Unauthorized, "Sign in again to upload.");
                     GameFolders.RequireGameClosed(wtf);
                     using var api = new SyncClient(current.ServiceAddress, bearer);
-                    var uploaded = await api.Upload(AccountArchive.WholeFolder, state.Revision, temp, null, token);
+                    var uploaded = await api.Upload(AccountArchive.WholeFolder, state.Revision, temp, uploadProgress, token);
                     journal.Record(uploaded.Revision, content);
                     state.Message = $"Uploaded the WTF folder after WoW closed (revision {uploaded.Revision}).";
                 }

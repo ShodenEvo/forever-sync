@@ -77,6 +77,23 @@ internal static class UiSmoke
                         await Wait(() => Control<Button>("DownloadButton").IsEnabled && !bar.IsVisible);
                         if (!displayedComplete || detail.IsVisible || !Control<TextBlock>("Status").Text.StartsWith("Uploaded the WTF folder"))
                             throw new Exception("Desktop upload progress or completion status incorrect");
+                        // Simulate a game session in the test folder, then accept the desktop watcher prompt.
+                        await GameExitSync.Poll(prefs, null, default, _ => true);
+                        File.AppendAllText(Path.Combine(wtf, "Config.wtf"), "\nSET watcherTest 1");
+                        displayedComplete = false;
+                        int confirmations = 0;
+                        bool guardedTransfer = false;
+                        bar.ValueChanged += (_, change) =>
+                        {
+                            if (change.NewValue == 100 && !Control<Button>("UploadButton").IsEnabled &&
+                                !Control<Button>("SignOutButton").IsEnabled) guardedTransfer = true;
+                        };
+                        await window.CheckGame(() => { confirmations++; return true; });
+                        if (confirmations != 1 || !displayedComplete || !guardedTransfer || bar.IsVisible ||
+                            !Control<TextBlock>("Status").Text.Contains("after WoW closed (revision 2)") ||
+                            !Control<TextBlock>("CloudInfo").Text.StartsWith("Cloud revision 2"))
+                            throw new Exception("Accepted exit upload failed to show progress and the confirmed cloud revision.");
+                        await window.CheckGame(() => throw new Exception("Prompted twice for one game exit"));
                         Click("SignOutButton");
                         await Wait(() => Control<Button>("AuthButton").IsVisible && Control<Button>("AuthButton").IsEnabled);
                         var saved = Preferences.Load(profile, endpoint);

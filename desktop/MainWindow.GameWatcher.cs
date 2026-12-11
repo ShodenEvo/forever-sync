@@ -73,32 +73,59 @@ public partial class MainWindow
         }
     }
 
-    async Task CheckGame()
+    internal async Task CheckGame(Func<bool>? confirmUpload = null)
     {
         if (checkingGame || client == null || exitRequested) return;
         checkingGame = true;
         var activeClient = client;
+        bool confirmed = false;
         try
         {
             var saved = Preferences.Load(prefs.Folder, prefs.ServiceAddress);
             var message = await Task.Run(() => GameExitSync.Poll(saved, () => Dispatcher.InvokeAsync<bool?>(() =>
             {
-                if (busy || exitRequested || gameLifetime.IsCancellationRequested || !IsEnabled || activeClient != client ||
-                    prefs.AfterGame != ExitUploadMode.Ask || prefs.Wtf != saved.Wtf) return null;
+                bool CanUpload() => !busy && !exitRequested && !gameLifetime.IsCancellationRequested && IsEnabled &&
+                    activeClient == client && prefs.AfterGame == ExitUploadMode.Ask && prefs.Wtf == saved.Wtf;
+                if (!CanUpload()) return null;
                 if (!IsVisible) RestoreFromTray();
-                return Confirm("Upload changed settings?", "WoW closed and the WTF folder changed on this PC. Upload settings for all accounts now?");
-            }).Task, gameLifetime.Token));
+                bool accepted = confirmUpload?.Invoke() ?? Confirm("Upload changed settings?",
+                    "WoW closed and the WTF folder changed on this PC. Upload settings for all accounts now?");
+                if (!accepted) return false;
+                if (!CanUpload()) return null;
+                confirmed = true;
+                BeginWork("Uploading the WTF folder after WoW closed…");
+                return true;
+            }).Task, gameLifetime.Token, uploadProgress: saved.AfterGame == ExitUploadMode.Ask ? UploadProgress() : null));
             if (activeClient != client || saved.Wtf != prefs.Wtf || gameLifetime.IsCancellationRequested || message == null) return;
             WatcherInfo.Text = message;
-            if (shownMessage != message && message.Length > 0 && !busy)
+            if (confirmed)
             {
                 shownMessage = message;
-                await Run("Refreshing account revisions…", Refresh);
+                try { await Refresh(); }
+                catch (Exception ex)
+                {
+                    Say($"{message} Could not refresh cloud details. {ex.Message}", true);
+                    return;
+                }
+                Say(message);
+            }
+            else if (shownMessage != message && message.Length > 0 && !busy)
+            {
+                shownMessage = message;
+                await Run("Refreshing account revisions…", async () => { await Refresh(); Say(message); });
             }
             else if (message.Length == 0) shownMessage = null;
         }
         catch (OperationCanceledException) when (gameLifetime.IsCancellationRequested) { }
-        catch (Exception ex) { WatcherInfo.Text = ex.Message; }
-        finally { checkingGame = false; }
+        catch (Exception ex)
+        {
+            WatcherInfo.Text = ex.Message;
+            if (confirmed) Say(ex.Message, true);
+        }
+        finally
+        {
+            if (confirmed) EndWork();
+            checkingGame = false;
+        }
     }
 }

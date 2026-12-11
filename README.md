@@ -2,7 +2,7 @@
 
 Forever Sync copies a WoW Forever account's character and addon settings between Windows PCs. Each Forever Sync login has its own cloud storage. Sign in with the same username on the computers you want to sync.
 
-**Forever Sync 1.3.1 for Windows x64.** Choose the installer, portable ZIP, or standalone EXE. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.3.1)
+**Forever Sync 1.3.2 for Windows x64.** Choose the installer, portable ZIP, or standalone EXE. These builds are unsigned. Malwarebytes flagged the desktop test DLL as `MachineLearning/Anomalous.96%`, and the detection remains unresolved. [Downloads and SHA-256 checksums](https://github.com/ShodenEvo/forever-sync/releases/tag/v1.3.2)
 
 The project page includes the setup guide, Windows editions, backup locations, and release status. Forever Sync is licensed under MIT. [Project page](https://shodenevo.github.io/forever-sync/) · [MIT license](LICENSE)
 

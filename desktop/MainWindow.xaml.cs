@@ -168,9 +168,8 @@ public partial class MainWindow : Window
         Status.Foreground = error ? Brushes.Maroon : (Brush)FindResource("Muted");
     }
 
-    async Task Run(string message, Func<Task> work)
+    void BeginWork(string message)
     {
-        if (busy) return;
         busy = true;
         RefreshUpdateButton();
         ControlsPanel.IsEnabled = SignOutButton.IsEnabled = false;
@@ -178,6 +177,24 @@ public partial class MainWindow : Window
         BusyBar.Value = 0;
         BusyBar.Visibility = Visibility.Visible;
         Say(message);
+    }
+
+    void EndWork()
+    {
+        busy = false;
+        RefreshUpdateButton();
+        ControlsPanel.IsEnabled = SignOutButton.IsEnabled = true;
+        BusyBar.Visibility = Visibility.Collapsed;
+        UploadDetail.Visibility = Visibility.Collapsed;
+        UploadDetail.Text = "";
+        if (exitRequested) _ = Dispatcher.InvokeAsync(Close);
+        else QueueAutomaticInstall();
+    }
+
+    async Task Run(string message, Func<Task> work)
+    {
+        if (busy) return;
+        BeginWork(message);
         try { await work(); }
         catch (SyncError e)
         {
@@ -192,17 +209,7 @@ public partial class MainWindow : Window
         catch (HttpRequestException) { Say("Could not reach the sync server. Check your connection and try again.", true); }
         catch (OperationCanceledException) { Say("The transfer timed out. Refresh the cloud copy before trying again.", true); }
         catch (Exception e) { Say(e.Message, true); }
-        finally
-        {
-            busy = false;
-            RefreshUpdateButton();
-            ControlsPanel.IsEnabled = SignOutButton.IsEnabled = true;
-            BusyBar.Visibility = Visibility.Collapsed;
-            UploadDetail.Visibility = Visibility.Collapsed;
-            UploadDetail.Text = "";
-            if (exitRequested) _ = Dispatcher.InvokeAsync(Close);
-            else QueueAutomaticInstall();
-        }
+        finally { EndWork(); }
     }
 
     void SwitchAuth_Click(object sender, RoutedEventArgs e)
@@ -390,6 +397,17 @@ public partial class MainWindow : Window
     bool Confirm(string title, string detail) => MessageBox.Show(this, detail, title, MessageBoxButton.OKCancel,
         MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 
+    Action<long, long> UploadProgress()
+    {
+        var updates = Stopwatch.StartNew();
+        return (sent, total) =>
+        {
+            if (sent != 0 && sent != total && updates.ElapsedMilliseconds < 100) return;
+            Dispatcher.Invoke(() => ShowUploadProgress(sent, total));
+            updates.Restart();
+        };
+    }
+
     async void Upload_Click(object sender, RoutedEventArgs e)
     {
         const string name = AccountArchive.WholeFolder;
@@ -404,14 +422,7 @@ public partial class MainWindow : Window
             try
             {
                 await Task.Run(() => AccountArchive.PackAccount(wtf, name, temp));
-                var updates = Stopwatch.StartNew();
-                void Report(long sent, long total)
-                {
-                    if (sent != 0 && sent != total && updates.ElapsedMilliseconds < 100) return;
-                    Dispatcher.Invoke(() => ShowUploadProgress(sent, total));
-                    updates.Restart();
-                }
-                var result = await client!.Upload(name, existing?.Revision ?? 0, temp, Report);
+                var result = await client!.Upload(name, existing?.Revision ?? 0, temp, UploadProgress());
                 history.Record(result.Revision, await Task.Run(() => GameExitSync.ContentHash(temp)));
                 cloud[name] = result;
                 prefs.LastAccount = name;
